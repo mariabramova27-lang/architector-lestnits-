@@ -1,0 +1,447 @@
+```html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Игра "Архитектор"</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1f2937;
+            --text-light: #6b7280;
+            --success: #10b981;
+            --error: #ef4444;
+            --border: #e5e7eb;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+            padding: 2rem;
+            transition: transform 0.2s;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .diagram-container {
+            width: 100%;
+            height: 250px;
+            background-color: #f9fafb;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .wall-line { stroke: #374151; stroke-width: 3; }
+        .ground-line { stroke: #374151; stroke-width: 3; }
+        .ladder-line { stroke: var(--primary); stroke-width: 4; stroke-dasharray: 6 4; }
+        .angle-arc { fill: none; stroke: #9ca3af; stroke-width: 1; }
+        
+        text {
+            font-family: monospace;
+            font-size: 14px;
+            fill: var(--text);
+        }
+        
+        .label-text { font-size: 12px; fill: var(--text-light); }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-box {
+            background: #f3f4f6;
+            padding: 0.75rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .inputs-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+
+        input[type="number"] {
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+            width: 100%;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        button {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1rem;
+        }
+
+        .btn-check {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-check:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-reset {
+            background-color: white;
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+
+        .btn-reset:hover {
+            background-color: #f9fafb;
+            border-color: #d1d5db;
+        }
+
+        .feedback {
+            margin-top: 1rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 600;
+            display: none;
+        }
+
+        .feedback.success {
+            display: block;
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .feedback.error {
+            display: block;
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="game-card">
+    <h1>Архитектор</h1>
+    <p class="subtitle">Рассчитайте параметры безопасной лестницы</p>
+
+    <!-- SVG Diagram -->
+    <div class="diagram-container">
+        <svg viewBox="0 0 300 200" id="gameSvg">
+            <!-- Definitions for markers if needed -->
+            
+            <!-- Ground -->
+            <line x1="0" y1="180" x2="300" y2="180" class="ground-line" />
+            
+            <!-- Wall -->
+            <line x1="50" y1="180" x2="50" y2="20" class="wall-line" />
+            
+            <!-- Ladder (Dynamic) -->
+            <line id="ladder" x1="50" y1="20" x2="250" y2="180" class="ladder-line" />
+            
+            <!-- Labels -->
+            <text x="35" y="100" text-anchor="end" class="label-text">Стена</text>
+            <text x="150" y="195" text-anchor="middle" class="label-text">Пол</text>
+            
+            <!-- Dynamic Values -->
+            <text id="svgHeightLabel" x="30" y="110" text-anchor="end" font-weight="bold">12 м</text>
+            <text id="svgAngleLabel" x="70" y="160" font-weight="bold">30°</text>
+            
+            <!-- Angle Arc -->
+            <path id="angleArc" d="M 70 180 A 20 20 0 0 0 50 160" class="angle-arc" />
+        </svg>
+    </div>
+
+    <!-- Current Conditions Display -->
+    <div class="stats-grid">
+        <div class="stat-box">
+            <span class="stat-label">Высота стены (a)</span>
+            <span class="stat-value" id="dispHeight">0 м</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-label">Угол наклона (α)</span>
+            <span class="stat-value" id="dispAngle">0°</span>
+        </div>
+    </div>
+
+    <!-- User Inputs -->
+    <div class="inputs-grid">
+        <div class="input-group">
+            <label for="inputC">Длина лестницы (c)</label>
+            <input type="number" id="inputC" step="0.1" placeholder="0.00" min="0">
+        </div>
+        <div class="input-group">
+            <label for="inputB">Проекция на пол (b)</label>
+            <input type="number" id="inputB" step="0.1" placeholder="0.00" min="0">
+        </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="actions">
+        <button class="btn-reset" id="btnReset">Сбросить / Новая</button>
+        <button class="btn-check" id="btnCheck">Проверить</button>
+    </div>
+
+    <!-- Feedback Message -->
+    <div id="feedback" class="feedback"></div>
+</div>
+
+<script>
+    // Game State
+    let state = {
+        height: 0,
+        angle: 0,
+        correctC: 0,
+        correctB: 0
+    };
+
+    // DOM Elements
+    const dispHeight = document.getElementById('dispHeight');
+    const dispAngle = document.getElementById('dispAngle');
+    const svgHeightLabel = document.getElementById('svgHeightLabel');
+    const svgAngleLabel = document.getElementById('svgAngleLabel');
+    const ladderLine = document.getElementById('ladder');
+    const angleArc = document.getElementById('angleArc');
+    const inputC = document.getElementById('inputC');
+    const inputB = document.getElementById('inputB');
+    const feedback = document.getElementById('feedback');
+    const btnCheck = document.getElementById('btnCheck');
+    const btnReset = document.getElementById('btnReset');
+
+    // Constants for SVG drawing
+    // Coordinate system: Wall at x=50. Ground at y=180.
+    // Max height visual space: 160px (180 - 20).
+    // We need a scale factor. Let's say 1m = 10px roughly, but dynamic is better.
+    const SVG_WALL_X = 50;
+    const SVG_GROUND_Y = 180;
+    const SVG_TOP_Y = 20; // Max height limit
+
+    function generateProblem() {
+        // 1. Random Height (1 to 12)
+        state.height = Math.floor(Math.random() * 12) + 1;
+
+        // 2. Random Angle (30, 45, 60)
+        const angles = [30, 45, 60];
+        state.angle = angles[Math.floor(Math.random() * angles.length)];
+
+        // 3. Calculate Math
+        const rad = (state.angle * Math.PI) / 180;
+        state.correctC = state.height / Math.sin(rad);
+        state.correctB = state.height / Math.tan(rad);
+
+        // 4. Update UI Text
+        dispHeight.textContent = `${state.height} м`;
+        dispAngle.textContent = `${state.angle}°`;
+        svgHeightLabel.textContent = `${state.height} м`;
+        svgAngleLabel.textContent = `${state.angle}°`;
+
+        // 5. Clear Inputs and Feedback
+        inputC.value = '';
+        inputB.value = '';
+        feedback.className = 'feedback';
+        feedback.textContent = '';
+
+        // 6. Update SVG
+        updateSVG();
+    }
+
+    function updateSVG() {
+        // Calculate drawing coordinates
+        // Wall top is fixed at (SVG_WALL_X, SVG_TOP_Y) visually? 
+        // No, we want to visualize the ratio.
+        // Let's fix the wall height visually to make it look nice, 
+        // but scale the projection based on the angle.
+        
+        // Actually, let's scale everything so the wall fits nicely.
+        // Max possible height is 12. 
+        // Let's use a scale of 10px per meter.
+        const scale = 10; 
+        
+        // Visual height in pixels
+        const visualHeight = state.height * scale;
+        
+        // Visual projection in pixels
+        const visualProjection = state.correctB * scale;
+
+        // Coordinates
+        const x1 = SVG_WALL_X;
+        const y1 = SVG_GROUND_Y - visualHeight; // Top of wall
+        
+        const x2 = SVG_WALL_X + visualProjection; // Bottom of ladder
+        const y2 = SVG_GROUND_Y;
+
+        // Update Ladder Line
+        ladderLine.setAttribute('x1', x1);
+        ladderLine.setAttribute('y1', y1);
+        ladderLine.setAttribute('x2', x2);
+        ladderLine.setAttribute('y2', y2);
+
+        // Update Angle Arc (Visual only, fixed size for aesthetics)
+        // Start point on ground line
+        const arcStartX = SVG_WALL_X + 20;
+        const arcStartY = SVG_GROUND_Y;
+        // End point on ladder line (approximate for visual arc)
+        // We just draw a simple arc path for the angle indicator
+        // M startX startY A rx ry rotation large-arc-flag sweep-flag endX endY
+        // Simple arc logic:
+        const arcR = 20;
+        // This is a bit tricky to calculate dynamically perfectly without trig in SVG path, 
+        // but a static arc looks okay if we just want to indicate "angle here".
+        // Let's try to make it dynamic based on angle.
+        
+        // Start angle in radians for SVG (0 is right, -PI/2 is up)
+        // Ground is 0 rad. Ladder is -angle rad.
+        const startAngleRad = 0;
+        const endAngleRad = -(state.angle * Math.PI) / 180;
+        
+        const startX = SVG_WALL_X + arcR * Math.cos(startAngleRad);
+        const startY = SVG_GROUND_Y + arcR * Math.sin(startAngleRad);
+        const endX = SVG_WALL_X + arcR * Math.cos(endAngleRad);
+        const endY = SVG_GROUND_Y + arcR * Math.sin(endAngleRad);
+
+        // SVG Arc command: A rx ry x-axis-rotation large-arc-flag sweep-flag x y
+        // large-arc-flag: 0 (small arc)
+        // sweep-flag: 0 (counter-clockwise for negative angle)
+        const d = `M ${SVG_WALL_X} ${SVG_GROUND_Y} L ${startX} ${startY} A ${arcR} ${arcR} 0 0 0 ${endX} ${endY} Z`;
+        
+        // Actually, just drawing the curve is enough
+        const pathD = `M ${startX} ${startY} A ${arcR} ${arcR} 0 0 0 ${endX} ${endY}`;
+        angleArc.setAttribute('d', pathD);
+
+        // Update Text Position for Height
+        svgHeightLabel.setAttribute('y', y1 + (visualHeight / 2));
+        
+        // Ensure projection doesn't go off screen (max width 300)
+        // If x2 > 290, we might need to scale down, but for 12m and 30deg:
+        // 12 / tan(30) = 20.7m. 20.7 * 10 = 207px. 50 + 207 = 257px. Fits in 300.
+    }
+
+    function checkAnswer() {
+        const userC = parseFloat(inputC.value);
+        const userB = parseFloat(inputB.value);
+
+        if (isNaN(userC) || isNaN(userB)) {
+            feedback.textContent = "Пожалуйста, заполните оба поля.";
+            feedback.className = 'feedback error';
+            return;
+        }
+
+        const tolerance = 0.15; // Slightly more than 0.1 to be forgiving with float math
+
+        const cDiff = Math.abs(userC - state.correctC);
+        const bDiff = Math.abs(userB - state.correctB);
+
+        if (cDiff <= tolerance && bDiff <= tolerance) {
+            feedback.textContent = "Верно! Лестница безопасна.";
+            feedback.className = 'feedback success';
+        } else {
+            feedback.textContent = "Ошибка в расчетах. Попробуй снова.";
+            feedback.className = 'feedback error';
+        }
+    }
+
+    // Event Listeners
+    btnReset.addEventListener('click', generateProblem);
+    btnCheck.addEventListener('click', checkAnswer);
+
+    // Initialize
+    generateProblem();
+
+</script>
+
+</body>
+</html>
+```
